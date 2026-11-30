@@ -1,0 +1,258 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile and aggregated statistics stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "username": { "type": "string", "description": "Player handle (3..32 chars)." },
+        "displayName": { "type": "string", "description": "Player display name (1..48 chars)." },
+        "eloRating": { "type": "integer", "description": "Current ELO rating." },
+        "level": { "type": "integer", "description": "Player level." },
+        "xp": { "type": "integer", "description": "Accumulated experience points." },
+        "totalMatches": { "type": "integer", "description": "Total matches played." },
+        "wins": { "type": "integer", "description": "Total wins." },
+        "losses": { "type": "integer", "description": "Total losses." },
+        "draws": { "type": "integer", "description": "Total draws." },
+        "winStreak": { "type": "integer", "description": "Current win streak." },
+        "bestWinStreak": { "type": "integer", "description": "Highest win streak." },
+        "totalScore": { "type": "integer", "description": "Cumulative score." },
+        "fastestWinSec": { "type": "integer", "description": "Fastest victory in seconds (optional)." },
+        "avgAccuracy": { "type": "number", "description": "Average accuracy percentage (0..100)." },
+        "role": { "type": "string", "enum": ["player", "kurucu"], "description": "Player role (optional)." },
+        "redeemDigest": { "type": "string", "description": "SHA-256 verification digest for Kurucu role." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": [
+        "userId",
+        "username",
+        "displayName",
+        "eloRating",
+        "level",
+        "xp",
+        "totalMatches",
+        "wins",
+        "losses",
+        "draws",
+        "winStreak",
+        "bestWinStreak",
+        "totalScore",
+        "avgAccuracy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlayerMatch": {
+      "title": "PlayerMatch",
+      "description": "Individual match result saved under the player's subcollection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "gameType": {
+          "type": "string",
+          "enum": [
+            "kelime_duellosu",
+            "sayi_avcisi",
+            "hizli_matematik",
+            "hafiza_kartlari",
+            "renk_refleksi",
+            "bilgi_yarisi",
+            "adam_asmaca",
+            "xox_arena"
+          ]
+        },
+        "score": { "type": "integer" },
+        "won": { "type": "boolean" },
+        "draw": { "type": "boolean" },
+        "durationSec": { "type": "integer" },
+        "accuracy": { "type": "integer" },
+        "opponentName": { "type": "string", "description": "Display name of the opponent or Arena Bot." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "gameType", "score", "won", "draw", "durationSec", "accuracy", "createdAt"]
+    },
+    "FriendEntry": {
+      "title": "FriendEntry",
+      "description": "Friend entry stored in the player's friends subcollection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "friendUsername": { "type": "string" },
+        "friendDisplayName": { "type": "string" },
+        "eloRating": { "type": "integer" },
+        "status": { "type": "string", "enum": ["accepted", "pending"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "friendUsername", "friendDisplayName", "eloRating", "status", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII leaderboard ranking entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "eloRating": { "type": "integer" },
+        "weeklyScore": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "totalMatches": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "displayName", "eloRating", "weeklyScore", "wins", "totalMatches", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time arena chat message.",
+      "type": "object",
+      "properties": {
+        "channel": { "type": "string", "enum": ["global", "turnuva", "kelime"] },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channel", "senderId", "senderName", "content", "createdAt"]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Active multiplayer game room visible in the lobby.",
+      "type": "object",
+      "properties": {
+        "hostId": { "type": "string" },
+        "hostName": { "type": "string" },
+        "roomTitle": { "type": "string" },
+        "gameType": {
+          "type": "string",
+          "enum": [
+            "kelime_duellosu",
+            "sayi_avcisi",
+            "hizli_matematik",
+            "hafiza_kartlari",
+            "renk_refleksi",
+            "bilgi_yarisi",
+            "adam_asmaca",
+            "xox_arena"
+          ]
+        },
+        "status": { "type": "string", "enum": ["waiting", "active", "finished"] },
+        "maxPlayers": { "type": "integer" },
+        "playerIds": { "type": "array", "items": { "type": "string" } },
+        "playerNames": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostId", "hostName", "roomTitle", "gameType", "status", "maxPlayers", "playerIds", "playerNames", "createdAt", "updatedAt"]
+    },
+    "PlayerDirectoryEntry": {
+      "title": "PlayerDirectoryEntry",
+      "description": "Searchable player directory record with live online presence.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "eloRating": { "type": "integer" },
+        "online": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "username", "displayName", "eloRating", "online", "createdAt", "updatedAt"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Bidirectional friend request and active friendship in the top-level friends collection.",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array", "items": { "type": "string" } },
+        "requesterId": { "type": "string" },
+        "requesterEmail": { "type": "string" },
+        "requesterName": { "type": "string" },
+        "recipientId": { "type": "string" },
+        "recipientEmail": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted"] },
+        "requesterElo": { "type": "integer" },
+        "recipientElo": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participants", "requesterId", "requesterEmail", "requesterName", "recipientId", "recipientEmail", "recipientName", "status", "requesterElo", "recipientElo", "createdAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Real-time notification for friend requests and friend game starts.",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string", "description": "Firebase Auth UID of the recipient." },
+        "senderId": { "type": "string", "description": "Firebase Auth UID of the sender." },
+        "senderName": { "type": "string", "description": "Display name of the sender." },
+        "type": { "type": "string", "enum": ["friend_request", "game_started"] },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "friendshipId": { "type": "string" },
+        "gameType": {
+          "type": "string",
+          "enum": [
+            "kelime_duellosu",
+            "sayi_avcisi",
+            "hizli_matematik",
+            "hafiza_kartlari",
+            "renk_refleksi",
+            "bilgi_yarisi",
+            "adam_asmaca",
+            "xox_arena"
+          ]
+        },
+        "referenceId": { "type": "string", "description": "Related roomId or friendshipId." },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "senderId", "senderName", "type", "title", "body", "friendshipId", "read", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-scoped player profile and detailed statistics."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/PlayerMatch" },
+      "description": "Owner-scoped match history records."
+    },
+    "/users/{userId}/friends/{friendId}": {
+      "schema": { "$ref": "#/entities/FriendEntry" },
+      "description": "Legacy owner-scoped friends subcollection."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Non-PII public leaderboard rankings writable only by the owning player."
+    },
+    "/chat_channels/{channelId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time lobby chat messages partitioned by channel."
+    },
+    "/game_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/GameRoom" },
+      "description": "Active multiplayer game rooms visible and joinable by authenticated players."
+    },
+    "/player_directory/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerDirectoryEntry" },
+      "description": "Authenticated player email search directory and online presence state."
+    },
+    "/friends/{friendshipId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Top-level friends collection managing friend requests and accepted friendships."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Real-time recipient-scoped notifications for friend requests and friend game starts."
+    }
+  }
+}

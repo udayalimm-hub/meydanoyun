@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeydanOyun — Android APK İndir</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at 20% 0%, rgba(34, 211, 238, 0.12), transparent 45%),
+                  radial-gradient(circle at 80% 10%, rgba(245, 158, 11, 0.1), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan), #0284c7);
+      color: #090d16;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .hero {
+      margin-top: 40px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 36px;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+    @media (max-width: 780px) {
+      .hero { grid-template-columns: 1fr; padding: 24px; }
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 2.75rem);
+      line-height: 1.15;
+      margin-bottom: 14px;
+      letter-spacing: -0.02em;
+    }
+    .lead {
+      color: var(--muted);
+      font-size: 1.02rem;
+      margin-bottom: 24px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--cyan);
+      color: #090d16;
+      font-weight: 800;
+      text-decoration: none;
+      padding: 14px 24px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); opacity: 0.94; }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-2);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+    .meta-card {
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+    .meta-row:last-child { border-bottom: none; }
+    .meta-label { color: var(--muted); }
+    .meta-val { font-weight: 600; text-align: right; }
+    .grid {
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    .feature {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .feature h3 { font-size: 1.05rem; margin-bottom: 6px; color: var(--cyan); }
+    .feature p { font-size: 0.92rem; color: var(--muted); }
+    .steps {
+      margin-top: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+    }
+    .steps h2 { font-size: 1.25rem; margin-bottom: 14px; }
+    .steps ol { padding-left: 20px; color: var(--muted); display: grid; gap: 8px; }
+    .steps code {
+      background: var(--surface-2);
+      color: var(--amber);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+    }
+    #apkAlert {
+      margin-top: 14px;
+      font-size: 0.9rem;
+      color: var(--amber);
+    }
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-badge">M</div>
+        <span>MeydanOyun</span>
+      </div>
+      <div class="status-pill" id="serverStatus">Sunucu Kontrol Ediliyor...</div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <span class="eyebrow">Android İndirme Merkezi</span>
+        <h1>Çok Oyunculu Kelime ve Sayı Düellosu Cebinde</h1>
+        <p class="lead">
+          Gerçek zamanlı oyun lobileri, canlı sohbet kanalları, ELO liderlik tablosu ve Firebase senkronizasyonuyla
+          MeydanOyun Android uygulamasını hemen indir.
+        </p>
+        <div class="cta-row">
+          <a href="/downloads/meydanoyun-latest.apk" class="btn-primary" id="downloadBtn">
+            Android APK İndir (v1.0)
+          </a>
+          <a href="#kurulum" class="btn-secondary">Kurulum Adımları</a>
+        </div>
+        <div id="apkAlert"></div>
+      </div>
+
+      <div class="meta-card">
+        <div class="meta-row">
+          <span class="meta-label">Paket Kimliği</span>
+          <span class="meta-val">com.aistudio.meydanoyun.trkmz</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Sürüm</span>
+          <span class="meta-val" id="relVersion">1.0 (Build 1)</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Minimum Android</span>
+          <span class="meta-val">Android 7.0 (API 24+)</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">APK Durumu</span>
+          <span class="meta-val" id="relStatus">Kontrol ediliyor...</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="feature">
+        <h3>Canlı Oyun Lobisi</h3>
+        <p>Firebase Auth oturumunla açık oyun odalarını anlık görüntüle, yeni oda aç veya tek dokunuşla katıl.</p>
+      </article>
+      <article class="feature">
+        <h3>Kelime Meydanı &amp; Sayı Avcısı</h3>
+        <p>60 saniyelik Türkçe kelime üretme ve dört işlem hedef sayı bulma düellolarında hızını kanıtla.</p>
+      </article>
+      <article class="feature">
+        <h3>Gerçek Zamanlı Sohbet</h3>
+        <p>Genel, Turnuva ve Kelime Ustaları kanallarında diğer oyuncularla anlık mesajlaş.</p>
+      </article>
+      <article class="feature">
+        <h3>ELO &amp; Arkadaşlık Sistemi</h3>
+        <p>Detaylı maç istatistiklerini takip et, arkadaşlarını ekle ve sıralamada zirveye çık.</p>
+      </article>
+    </section>
+
+    <section class="steps" id="kurulum">
+      <h2>APK Kurulum ve Sunucu Dağıtım Rehberi</h2>
+      <ol>
+        <li>Yukarıdaki <strong>Android APK İndir</strong> butonundan <code>meydanoyun-latest.apk</code> dosyasını telefonunuza indirin.</li>
+        <li>Android ayarlarından <em>Bilinmeyen Kaynaklardan Yükleme</em> iznini onaylayarak APK kurulumunu tamamlayın.</li>
+        <li>Kendi sunucunuzda APK dosyasını yayınlamak için derlenen APK çıktısını <code>server/downloads/meydanoyun-latest.apk</code> yoluna yerleştirin (veya Gradle ile <code>gradle :app:assembleRelease</code> çalıştırın).</li>
+      </ol>
+    </section>
+
+    <footer>
+      MeydanOyun Platformu • PostgreSQL + Redis + Firebase Cloud Firestore
+    </footer>
+  </div>
+
+  <script>
+    async function refreshStatus() {
+      const statusEl = document.getElementById('serverStatus');
+      const relStatusEl = document.getElementById('relStatus');
+      const alertEl = document.getElementById('apkAlert');
+      try {
+        const healthRes = await fetch('/health');
+        const health = await healthRes.json();
+        statusEl.textContent = health.status === 'ok'
+          ? 'Sunucu Çevrimiçi'
+          : 'Sunucu Aktif (Kısmi)';
+      } catch (_) {
+        statusEl.textContent = 'Statik İndirme Modu';
+      }
+
+      try {
+        const relRes = await fetch('/api/v1/release');
+        const rel = await relRes.json();
+        if (rel.apkAvailable) {
+          relStatusEl.textContent = `Hazır (${rel.sizeMb} MB)`;
+        } else {
+          relStatusEl.textContent = 'Derleme Bekleniyor';
+          alertEl.textContent = 'Not: APK paketini bu sunucudan doğrudan indirmek için build çıktısını server/downloads/meydanoyun-latest.apk olarak ekleyin.';
+        }
+      } catch (_) {
+        relStatusEl.textContent = 'Yerel/AI Studio Export';
+      }
+    }
+    refreshStatus();
+  </script>
+</body>
+</html>

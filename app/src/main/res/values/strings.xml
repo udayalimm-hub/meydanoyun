@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">MeydanOyun</string>
+    <string name="nav_lobby">Lobi</string>
+    <string name="nav_chat">Sohbet</string>
+    <string name="nav_leaderboard">Sıralama</string>
+    <string name="nav_friends">Arkadaşlar</string>
+    <string name="nav_profile">Profil</string>
+    <string name="cd_hero_banner">MeydanOyun Arena Başlık Görseli</string>
+    <string name="cd_player_avatar">Oyuncu Profil Amblemi</string>
+    <string name="cd_server_status">Sunucu Bağlantı Durumu</string>
+    <string name="cd_send_message">Mesaj Gönder</string>
+    <string name="cd_back">Geri Dön</string>
+    <string name="cd_settings">Sunucu ve Hesap Ayarları</string>
+    <string name="cd_refresh">Yenile</string>
+    <string name="cd_add_friend">Arkadaş Ekle</string>
+    <string name="cd_accept_friend">İsteği Kabul Et</string>
+    <string name="cd_reject_friend">İsteği Reddet</string>
+    <string name="cd_remove_friend">Arkadaşı Çıkar</string>
+    <string name="auth_title">MeydanOyun</string>
+    <string name="auth_subtitle">Çok oyunculu kelime ve sayı arenası</string>
+    <string name="auth_tab_login">Giriş Yap</string>
+    <string name="auth_tab_register">Kayıt Ol</string>
+    <string name="auth_login_hint">Hesabınıza hızlı ve güvenli şekilde erişmek için Google hesabınızla doğrulama yapın.</string>
+    <string name="auth_register_hint">Arena profilinizi oluşturun ve Google hesabınızla kalıcı olarak doğrulayın.</string>
+    <string name="auth_sign_in_google">Google ile Giriş Yap</string>
+    <string name="auth_register_submit">Kayıt Ol ve Doğrula</string>
+    <string name="auth_username_label">Kullanıcı Adı</string>
+    <string name="auth_display_name_label">Görünen Ad</string>
+    <string name="auth_terms_label">Kullanım koşullarını ve gizlilik politikasını kabul ediyorum</string>
+    <string name="cd_notifications">Bildirimler</string>
+    <string name="cd_close_notification">Bildirimi Kapat</string>
+    <string name="cd_delete_notification">Bildirimi Sil</string>
+</resources>

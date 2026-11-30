@@ -1,0 +1,118 @@
+name: MeydanOyun CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  server-ci:
+    name: Sunucu Derleme ve Test (PostgreSQL + Redis)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: meydanoyun
+          POSTGRES_USER: meydan
+          POSTGRES_PASSWORD: meydan_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js 20 kurulumu
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Bağımlılıkları yükle
+        run: npm install
+
+      - name: TypeScript derleme kontrolü
+        run: npm run build
+
+      - name: Birim testlerini çalıştır
+        env:
+          DATABASE_URL: postgresql://meydan:meydan_ci_password@localhost:5432/meydanoyun
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: ci-test-secret
+        run: npm test
+
+  android-ci:
+    name: Android İstemci Derleme ve Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: JDK 17 kurulumu
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gradle önbelleği
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Debug APK ve birim testleri
+        run: ./gradlew assembleDebug testDebugUnitTest
+
+      - name: APK çıktısını yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: meydanoyun-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+  docker-release:
+    name: Docker İmajı Oluştur ve Yayınla
+    needs: [server-ci, android-ci]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Docker Buildx kurulumu
+        uses: docker/setup-buildx-action@v3
+
+      - name: GHCR girişi
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Sunucu imajını derle ve gönder
+        uses: docker/build-push-action@v6
+        with:
+          context: ./server
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/meydanoyun-server:latest,ghcr.io/${{ github.repository_owner }}/meydanoyun-server:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

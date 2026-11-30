@@ -1,0 +1,6 @@
+{
+  "name": "MeydanOyun",
+  "description": "Gerçek zamanlı sohbet, liderlik tabloları, istatistikler, arkadaşlık sistemi ve PostgreSQL + Redis + Docker + CI/CD destekli çok oyunculu Türkçe oyun platformu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

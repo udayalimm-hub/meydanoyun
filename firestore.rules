@@ -1,0 +1,474 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.username is string && data.username.size() >= 3 && data.username.size() <= 32 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48 &&
+             data.eloRating is int && data.eloRating >= 100 && data.eloRating <= 10000 &&
+             data.level is int && data.level >= 1 && data.level <= 1000 &&
+             data.xp is int && data.xp >= 0 &&
+             data.totalMatches is int && data.totalMatches >= 0 &&
+             data.wins is int && data.wins >= 0 &&
+             data.losses is int && data.losses >= 0 &&
+             data.draws is int && data.draws >= 0 &&
+             data.winStreak is int && data.winStreak >= 0 &&
+             data.bestWinStreak is int && data.bestWinStreak >= 0 &&
+             data.totalScore is int && data.totalScore >= 0 &&
+             (!('fastestWinSec' in data) || (data.fastestWinSec is int && data.fastestWinSec >= 1 && data.fastestWinSec <= 3600)) &&
+             data.avgAccuracy is number && data.avgAccuracy >= 0 && data.avgAccuracy <= 100 &&
+             (!('role' in data) || data.role in ['player', 'kurucu']) &&
+             (!('redeemDigest' in data) || (data.redeemDigest is string && data.redeemDigest.size() == 64)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGameType(gt) {
+      return gt in [
+        'kelime_duellosu',
+        'sayi_avcisi',
+        'hizli_matematik',
+        'hafiza_kartlari',
+        'renk_refleksi',
+        'bilgi_yarisi',
+        'adam_asmaca',
+        'xox_arena'
+      ];
+    }
+
+    function isValidPlayerMatch(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidGameType(data.gameType) &&
+             data.score is int && data.score >= 0 && data.score <= 100000 &&
+             data.won is bool &&
+             data.draw is bool &&
+             data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 3600 &&
+             data.accuracy is int && data.accuracy >= 0 && data.accuracy <= 100 &&
+             (!('opponentName' in data) || (data.opponentName is string && data.opponentName.size() >= 1 && data.opponentName.size() <= 48)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidFriendEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.friendUsername is string && data.friendUsername.size() >= 2 && data.friendUsername.size() <= 32 &&
+             data.friendDisplayName is string && data.friendDisplayName.size() >= 1 && data.friendDisplayName.size() <= 48 &&
+             data.eloRating is int && data.eloRating >= 100 && data.eloRating <= 10000 &&
+             data.status in ['accepted', 'pending'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.username is string && data.username.size() >= 3 && data.username.size() <= 32 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48 &&
+             data.eloRating is int && data.eloRating >= 100 && data.eloRating <= 10000 &&
+             data.weeklyScore is int && data.weeklyScore >= 0 &&
+             data.wins is int && data.wins >= 0 &&
+             data.totalMatches is int && data.totalMatches >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data, channelId) {
+      return data.channel == channelId &&
+             data.channel in ['global', 'turnuva', 'kelime'] &&
+             data.senderId is string && data.senderId == request.auth.uid &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 48 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidGameRoom(data) {
+      return data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 48 &&
+             data.roomTitle is string && data.roomTitle.size() >= 2 && data.roomTitle.size() <= 64 &&
+             isValidGameType(data.gameType) &&
+             data.status in ['waiting', 'active', 'finished'] &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 8 &&
+             data.playerIds is list && data.playerIds.size() >= 1 && data.playerIds.size() <= data.maxPlayers &&
+             data.playerNames is list && data.playerNames.size() == data.playerIds.size() &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDirectoryEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 128 &&
+             data.username is string && data.username.size() >= 3 && data.username.size() <= 32 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48 &&
+             data.eloRating is int && data.eloRating >= 100 && data.eloRating <= 10000 &&
+             data.online is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFriendship(data) {
+      return data.participants is list && data.participants.size() == 2 &&
+             data.participants[0] is string && data.participants[1] is string &&
+             data.participants[0] != data.participants[1] &&
+             data.requesterId is string && (data.requesterId in data.participants) &&
+             data.recipientId is string && (data.recipientId in data.participants) &&
+             data.requesterId != data.recipientId &&
+             data.requesterEmail is string && data.requesterEmail.size() >= 1 && data.requesterEmail.size() <= 128 &&
+             data.requesterName is string && data.requesterName.size() >= 1 && data.requesterName.size() <= 48 &&
+             data.recipientEmail is string && data.recipientEmail.size() >= 1 && data.recipientEmail.size() <= 128 &&
+             data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 48 &&
+             data.status in ['pending', 'accepted'] &&
+             data.requesterElo is int && data.requesterElo >= 100 && data.requesterElo <= 10000 &&
+             data.recipientElo is int && data.recipientElo >= 100 && data.recipientElo <= 10000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNotification(data) {
+      return data.recipientId is string && data.recipientId.size() >= 1 && data.recipientId.size() <= 128 &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 48 &&
+             data.type in ['friend_request', 'game_started'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 200 &&
+             data.friendshipId is string && isValidId(data.friendshipId) &&
+             (!('gameType' in data) || isValidGameType(data.gameType)) &&
+             (data.type != 'game_started' || (('gameType' in data) && isValidGameType(data.gameType))) &&
+             (!('referenceId' in data) || (data.referenceId is string && data.referenceId.size() <= 128)) &&
+             data.read is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 3. Owner-scoped user profile & stats
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'username', 'displayName', 'eloRating', 'level', 'xp',
+                         'totalMatches', 'wins', 'losses', 'draws', 'winStreak',
+                         'bestWinStreak', 'totalScore', 'avgAccuracy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'username', 'displayName', 'eloRating', 'level', 'xp',
+                         'totalMatches', 'wins', 'losses', 'draws', 'winStreak',
+                         'bestWinStreak', 'totalScore', 'fastestWinSec', 'avgAccuracy',
+                         'role', 'createdAt', 'updatedAt'
+                       ]) &&
+                       (!('role' in incoming()) || incoming().role == 'player') &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'username', 'displayName', 'eloRating', 'level', 'xp',
+                         'totalMatches', 'wins', 'losses', 'draws', 'winStreak',
+                         'bestWinStreak', 'totalScore', 'fastestWinSec', 'avgAccuracy',
+                         'role', 'redeemDigest', 'updatedAt'
+                       ]) &&
+                       (
+                         !('role' in incoming()) ||
+                         incoming().role == existing().get('role', 'player') ||
+                         (incoming().role == 'kurucu' &&
+                          ('redeemDigest' in incoming()) &&
+                          incoming().redeemDigest in [
+                            '7b371fb3ed9d0c4935da3ece9b24ed6fd362202f866b577b64acf56bd3106520',
+                            '835d6dc88b708bc646d6db82c853ef4182fabbd4a8de59c213f2b5ab3ae7d9be'
+                          ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Owner-scoped match history
+      match /matches/{matchId} {
+        allow get: if isOwner(userId) && isValidId(matchId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(matchId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'gameType', 'score', 'won', 'draw', 'durationSec', 'accuracy', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'gameType', 'score', 'won', 'draw', 'durationSec', 'accuracy', 'opponentName', 'createdAt'
+                         ]) &&
+                         isValidPlayerMatch(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(matchId);
+      }
+
+      // Owner-scoped friends list
+      match /friends/{friendId} {
+        allow get: if isOwner(userId) && isValidId(friendId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(friendId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'friendUsername', 'friendDisplayName', 'eloRating', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'friendUsername', 'friendDisplayName', 'eloRating', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidFriendEntry(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(friendId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidFriendEntry(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'friendDisplayName', 'eloRating', 'status', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(friendId);
+      }
+    }
+
+    // 4. Public non-PII leaderboard entries
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.eloRating >= 0;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'username', 'displayName', 'eloRating', 'weeklyScore',
+                         'wins', 'totalMatches', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'username', 'displayName', 'eloRating', 'weeklyScore',
+                         'wins', 'totalMatches', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'username', 'displayName', 'eloRating', 'weeklyScore',
+                         'wins', 'totalMatches', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // 5. Real-time lobby chat channels
+    match /chat_channels/{channelId}/messages/{messageId} {
+      allow get: if isSignedIn() && channelId in ['global', 'turnuva', 'kelime'] && isValidId(messageId);
+      allow list: if isSignedIn() && channelId in ['global', 'turnuva', 'kelime'];
+
+      allow create: if isSignedIn() &&
+                       isValidId(channelId) &&
+                       isValidId(messageId) &&
+                       incoming().keys().hasAll([
+                         'channel', 'senderId', 'senderName', 'content', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'channel', 'senderId', 'senderName', 'content', 'createdAt'
+                       ]) &&
+                       isValidChatMessage(incoming(), channelId);
+
+      allow update: if false;
+      allow delete: if isSignedIn() && resource.data.senderId == request.auth.uid && isValidId(messageId);
+    }
+
+    // 6. Active multiplayer game lobby rooms
+    match /game_rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() && resource.data.status in ['waiting', 'active'];
+
+      allow create: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       incoming().hostId == request.auth.uid &&
+                       incoming().playerIds is list &&
+                       incoming().playerIds.size() == 1 &&
+                       incoming().playerIds[0] == request.auth.uid &&
+                       incoming().playerNames is list &&
+                       incoming().playerNames.size() == 1 &&
+                       incoming().keys().hasAll([
+                         'hostId', 'hostName', 'roomTitle', 'gameType', 'status',
+                         'maxPlayers', 'playerIds', 'playerNames', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'hostId', 'hostName', 'roomTitle', 'gameType', 'status',
+                         'maxPlayers', 'playerIds', 'playerNames', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidGameRoom(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidGameRoom(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'playerIds', 'playerNames', 'status', 'updatedAt'
+                       ]) &&
+                       (
+                         (existing().status == 'waiting' &&
+                          existing().playerIds.size() < existing().maxPlayers &&
+                          !(request.auth.uid in existing().playerIds) &&
+                          request.auth.uid in incoming().playerIds &&
+                          incoming().playerIds.size() == existing().playerIds.size() + 1) ||
+                         (request.auth.uid in existing().playerIds) ||
+                         (existing().hostId == request.auth.uid)
+                       );
+
+      allow delete: if isSignedIn() && resource.data.hostId == request.auth.uid && isValidId(roomId);
+    }
+
+    // 7. Searchable player directory by email & online presence
+    match /player_directory/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && request.query.limit <= 30;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'email', 'username', 'displayName',
+                         'eloRating', 'online', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'email', 'username', 'displayName',
+                         'eloRating', 'online', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidDirectoryEntry(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidDirectoryEntry(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'email', 'username', 'displayName', 'eloRating', 'online', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // 8. Top-level bidirectional friends & friend requests collection
+    match /friends/{friendshipId} {
+      allow get: if isSignedIn() && isValidId(friendshipId) && (request.auth.uid in resource.data.participants);
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.participants);
+
+      allow create: if isSignedIn() &&
+                       isValidId(friendshipId) &&
+                       incoming().requesterId == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       incoming().keys().hasAll([
+                         'participants', 'requesterId', 'requesterEmail', 'requesterName',
+                         'recipientId', 'recipientEmail', 'recipientName', 'status',
+                         'requesterElo', 'recipientElo', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'participants', 'requesterId', 'requesterEmail', 'requesterName',
+                         'recipientId', 'recipientEmail', 'recipientName', 'status',
+                         'requesterElo', 'recipientElo', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidFriendship(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(friendshipId) &&
+                       (request.auth.uid in existing().participants) &&
+                       incoming().participants == existing().participants &&
+                       incoming().requesterId == existing().requesterId &&
+                       incoming().recipientId == existing().recipientId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidFriendship(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'status', 'requesterElo', 'recipientElo', 'updatedAt'
+                       ]) &&
+                       (
+                         incoming().status == existing().status ||
+                         (existing().status == 'pending' &&
+                          incoming().status == 'accepted' &&
+                          request.auth.uid == existing().recipientId)
+                       );
+
+      allow delete: if isSignedIn() && isValidId(friendshipId) && (request.auth.uid in resource.data.participants);
+    }
+
+    // 9. Real-time recipient-scoped notifications
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && resource.data.recipientId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.recipientId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(notificationId) &&
+                       incoming().senderId == request.auth.uid &&
+                       incoming().recipientId != request.auth.uid &&
+                       incoming().read == false &&
+                       incoming().keys().hasAll([
+                         'recipientId', 'senderId', 'senderName', 'type',
+                         'title', 'body', 'friendshipId', 'read', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'recipientId', 'senderId', 'senderName', 'type',
+                         'title', 'body', 'friendshipId', 'gameType', 'referenceId',
+                         'read', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidNotification(incoming()) &&
+                       existsAfter(/databases/$(database)/documents/friends/$(incoming().friendshipId)) &&
+                       (
+                         (incoming().type == 'friend_request' &&
+                          getAfter(/databases/$(database)/documents/friends/$(incoming().friendshipId)).data.requesterId == request.auth.uid &&
+                          getAfter(/databases/$(database)/documents/friends/$(incoming().friendshipId)).data.recipientId == incoming().recipientId &&
+                          getAfter(/databases/$(database)/documents/friends/$(incoming().friendshipId)).data.status in ['pending', 'accepted']) ||
+                         (incoming().type == 'game_started' &&
+                          getAfter(/databases/$(database)/documents/friends/$(incoming().friendshipId)).data.status == 'accepted' &&
+                          request.auth.uid in getAfter(/databases/$(database)/documents/friends/$(incoming().friendshipId)).data.participants &&
+                          incoming().recipientId in getAfter(/databases/$(database)/documents/friends/$(incoming().friendshipId)).data.participants)
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(notificationId) &&
+                       existing().recipientId == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']) &&
+                       incoming().senderId == existing().senderId &&
+                       incoming().recipientId == existing().recipientId &&
+                       incoming().type == existing().type &&
+                       incoming().friendshipId == existing().friendshipId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidNotification(incoming());
+
+      allow delete: if isSignedIn() && isValidId(notificationId) && resource.data.recipientId == request.auth.uid;
+    }
+  }
+}
